@@ -718,7 +718,6 @@ pub const EditorView = struct {
         // The unsnapped column is on the cursor's virtual line: a unit never spans two of them.
         const desired_visual_col = self.desired_visual_col orelse
             vcursor.visual_col + (self.edit_buffer.unsnappedColumn() - vcursor.logical_col);
-        self.desired_visual_col = desired_visual_col;
         const vlines = self.text_buffer_view.virtual_lines.items;
         const boundary = self.text_buffer_view.getSelectionOccupancy() == .boundary;
         const target_visual_col = if (boundary)
@@ -735,6 +734,9 @@ pub const EditorView = struct {
             .desired_col = new_vcursor.logical_col,
             .offset = iter_mod.coordsToOffset(self.edit_buffer.tb.rope(), new_vcursor.logical_row, col) orelse 0,
         };
+        self.edit_buffer.publishCursor(false);
+        // The listener clears desired_visual_col for other views; this view keeps the column it moved from.
+        self.desired_visual_col = desired_visual_col;
         self.cursor_visual_affinity = null;
         if (boundary) self.setCursorAffinityForAbsoluteRow(target_visual_row);
     }

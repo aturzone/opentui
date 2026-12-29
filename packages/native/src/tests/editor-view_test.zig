@@ -488,6 +488,35 @@ test "EditorView - visualToLogicalCursor conversion" {
     }
 }
 
+test "EditorView - visual moves publish cursor change events" {
+    const Listener = struct {
+        fn onCursorChanged(ctx: *anyopaque) void {
+            const count: *u32 = @ptrCast(@alignCast(ctx));
+            count.* += 1;
+        }
+    };
+    var pools = TestPools.init(std.testing.allocator);
+    defer pools.deinit();
+
+    var eb = try EditBuffer.init(std.testing.allocator, &pools.graphemes, &pools.links, .wcwidth, null);
+    defer eb.deinit();
+
+    var ev = try EditorView.init(std.testing.allocator, eb, 40, 10);
+    defer ev.deinit();
+
+    try eb.setText("one\ntwo\nthree");
+    var count: u32 = 0;
+    try eb.events.on(.cursorChanged, .{ .ctx = &count, .handle = Listener.onCursorChanged });
+
+    ev.moveDownVisual();
+    try std.testing.expectEqual(@as(u32, 1), count);
+    try std.testing.expectEqual(@as(u32, 1), eb.getPrimaryCursor().row);
+
+    ev.moveUpVisual();
+    try std.testing.expectEqual(@as(u32, 2), count);
+    try std.testing.expectEqual(@as(u32, 0), eb.getPrimaryCursor().row);
+}
+
 test "EditorView - moveUpVisual resolves wrapped boundary with canonical conversion" {
     var pools = TestPools.init(std.testing.allocator);
     defer pools.deinit();

@@ -55,9 +55,9 @@ describe("Textarea - Event Handlers Tests", () => {
         editor.moveCursorDown()
         await new Promise((resolve) => setTimeout(resolve, 20))
 
-        expect(cursorChangeCount).toBeGreaterThanOrEqual(prevCount)
+        expect(cursorChangeCount).toBe(prevCount + 1)
         expect(lastCursorEvent).not.toBe(null)
-        expect(lastCursorEvent!.line).toBeGreaterThanOrEqual(0)
+        expect(lastCursorEvent!.line).toBe(1)
       })
 
       it("should fire onCursorChange when typing moves cursor", async () => {
@@ -114,8 +114,17 @@ describe("Textarea - Event Handlers Tests", () => {
         currentMockInput.pressArrow("down")
         await new Promise((resolve) => setTimeout(resolve, 20))
 
-        expect(cursorEventCount).toBeGreaterThanOrEqual(beforeDown)
+        expect(cursorEventCount).toBe(beforeDown + 1)
         expect(lastCursorEvent).not.toBe(null)
+        expect(lastCursorEvent!.line).toBe(1)
+
+        const beforeUp = cursorEventCount
+        currentMockInput.pressArrow("up")
+        await new Promise((resolve) => setTimeout(resolve, 20))
+
+        expect(cursorEventCount).toBe(beforeUp + 1)
+        expect(lastCursorEvent).not.toBe(null)
+        expect(lastCursorEvent!.line).toBe(0)
       })
 
       it("should fire onCursorChange when using gotoLine", async () => {
