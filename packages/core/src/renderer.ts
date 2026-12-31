@@ -1295,7 +1295,13 @@ export class CliRenderer extends EventEmitter implements RenderContext {
   private _useConsole: boolean = true
   private sigwinchHandler: () => void = (() => {
     const { columns, rows } = terminalSize(this.stdout)
-    if (columns > 0 && rows > 0) this.requestResize(columns, rows)
+    if (columns > 0 && rows > 0) {
+      // The kernel sends SIGWINCH only when the size changes. If it now matches the renderer, the terminal
+      // changed and changed back while the signal was pending (for example docker attach's +1 then restore),
+      // so cells may have reflowed; keep the repaint that returning to the original size requires.
+      if (columns === this._terminalWidth && rows === this._terminalHeight) this.pendingResizeSawDifferentSize = true
+      this.requestResize(columns, rows)
+    }
   }).bind(this)
   private _capabilities: TerminalCapabilities | null = null
   private _latestPointer: { x: number; y: number } = { x: 0, y: 0 }

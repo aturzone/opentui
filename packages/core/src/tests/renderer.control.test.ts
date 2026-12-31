@@ -199,6 +199,13 @@ for (const [piped, [columns, rows, requested, width, height]] of [false, true].f
       clock.advance(200)
       await renderer.idle()
       expect([renderer.width, renderer.height]).toEqual([90, 30])
+      // A SIGWINCH with the size unchanged still means the size changed and changed back, since the kernel
+      // only sends the signal for a real change; the merged pair must still repaint the screen.
+      const resizedFrames = renderer.getStats().nativeFrameCount
+      process.emit("SIGWINCH")
+      clock.advance(200)
+      await renderer.idle()
+      expect(renderer.getStats().nativeFrameCount).toBeGreaterThan(resizedFrames)
       // A resize signal after a hangup keeps the size and throws nothing.
       hungUp = true
       process.emit("SIGWINCH")
